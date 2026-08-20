@@ -28,6 +28,38 @@ void main() {
     expect(second.favorites, contains(id));
   });
 
+  test('legacy tool favorites migrate to namespaced storage', () async {
+    final workspace = await ToolWorkspace.create(runner, homeDir: home.path);
+    final id = workspace.catalog.tools.first.id;
+    final file = File('${home.path}/.drprox/favorites.json');
+    await file.parent.create(recursive: true);
+    await file.writeAsString('["$id"]');
+
+    final migrated = await ToolWorkspace.create(runner, homeDir: home.path);
+    expect(migrated.isFavorite(id), isTrue);
+    expect(await file.readAsString(), contains('tool:$id'));
+  });
+
+  test('category favorites persist and sort categories first', () async {
+    final first = await ToolWorkspace.create(runner, homeDir: home.path);
+    final categories = first.catalog.rootCategories;
+    final favorite = categories.last;
+    await first.toggleCategoryFavorite(favorite.id);
+
+    final second = await ToolWorkspace.create(runner, homeDir: home.path);
+    expect(second.isCategoryFavorite(favorite.id), isTrue);
+    expect(second.sortedCategories(categories).first.id, favorite.id);
+  });
+
+  test('favorite tools sort first within their category', () async {
+    final workspace = await ToolWorkspace.create(runner, homeDir: home.path);
+    final tools = workspace.catalog.toolsIn('hf');
+    final favorite = tools.last;
+    await workspace.toggleFavorite(favorite.id);
+
+    expect(workspace.sortedTools(tools).first.id, favorite.id);
+  });
+
   test('a run lives in workspace state and records a new artifact', () async {
     final workspace = await ToolWorkspace.create(runner, homeDir: home.path);
     const tool = Pm3Tool(

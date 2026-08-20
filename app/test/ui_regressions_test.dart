@@ -76,7 +76,7 @@ void main() {
   );
 
   testWidgets('system back unwinds tool and category routes', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(400, 800));
+    await tester.binding.setSurfaceSize(const Size(320, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final resources = await tester.runAsync(() async {
       final directory = await Directory.systemTemp.createTemp(
@@ -111,6 +111,14 @@ void main() {
     await tester.tap(find.text('High frequency'));
     await tester.pumpAndSettle();
     expect(tester.getSize(find.byType(TextField)).height, 42);
+    await tester.enterText(find.byType(TextField), 'HF Search');
+    await tester.pump();
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is Text && widget.data == 'HF Search',
+      ),
+      findsOneWidget,
+    );
     await tester.enterText(find.byType(TextField), 'MIFARE');
     await tester.pump();
     final mifareGroup = find.byWidgetPredicate(

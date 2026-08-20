@@ -56,6 +56,9 @@ class _ToolsHome extends StatelessWidget {
     animation: workspace,
     builder: (context, _) {
       final favorites = workspace.favoriteTools;
+      final categories = workspace.sortedCategories(
+        workspace.catalog.rootCategories,
+      );
       return CustomScrollView(
         key: const PageStorageKey('tools-home'),
         slivers: [
@@ -115,21 +118,26 @@ class _ToolsHome extends StatelessWidget {
             ),
             sliver: SliverLayoutBuilder(
               builder: (context, constraints) {
-                final columns = constraints.crossAxisExtent >= 720 ? 3 : 2;
+                final columns = constraints.crossAxisExtent >= 720
+                    ? 3
+                    : constraints.crossAxisExtent >= 360
+                    ? 2
+                    : 1;
                 return SliverGrid.builder(
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: columns,
                     mainAxisSpacing: DrScale.space3,
                     crossAxisSpacing: DrScale.space3,
-                    childAspectRatio: 1.05,
+                    childAspectRatio: columns == 1 ? 1.8 : 1.05,
                   ),
-                  itemCount: workspace.catalog.rootCategories.length,
+                  itemCount: categories.length,
                   itemBuilder: (context, index) {
-                    final category = workspace.catalog.rootCategories[index];
+                    final category = categories[index];
                     final count = workspace.catalog.toolCountUnder(category.id);
                     return _CategoryTile(
                       category: category,
                       count: count,
+                      workspace: workspace,
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => _CategoryPage(
@@ -164,33 +172,62 @@ class _CategoryTile extends StatelessWidget {
   const _CategoryTile({
     required this.category,
     required this.count,
+    required this.workspace,
     required this.onTap,
   });
   final ToolCategory category;
   final int count;
+  final ToolWorkspace workspace;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => DrCard(
-    onTap: onTap,
-    padding: const EdgeInsets.all(DrScale.space3),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(_categoryIcon(category.id), color: context.c.accent, size: 22),
-        const SizedBox(height: DrScale.space2),
-        Expanded(
-          child: Text(
-            category.title,
-            style: context.t.title.copyWith(fontSize: 16),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: workspace,
+    builder: (context, _) {
+      final favorite = workspace.isCategoryFavorite(category.id);
+      return DrCard(
+        onTap: onTap,
+        padding: const EdgeInsets.all(DrScale.space3),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  _categoryIcon(category.id),
+                  color: context.c.accent,
+                  size: 22,
+                ),
+                const Spacer(),
+                IconButton(
+                  tooltip: favorite
+                      ? 'Remove category favorite'
+                      : 'Add category favorite',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () =>
+                      unawaited(workspace.toggleCategoryFavorite(category.id)),
+                  icon: Icon(
+                    favorite ? Icons.star : Icons.star_border,
+                    color: favorite ? context.c.accent : context.c.meta,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: DrScale.space1),
+            Expanded(
+              child: Text(
+                category.title,
+                style: context.t.title.copyWith(fontSize: 16),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(height: DrScale.space1),
+            Text('$count tools', style: context.t.caption),
+          ],
         ),
-        const SizedBox(height: DrScale.space1),
-        Text('$count tools', style: context.t.caption),
-      ],
-    ),
+      );
+    },
   );
 }
 
@@ -228,71 +265,82 @@ class _CategoryPage extends StatefulWidget {
   State<_CategoryPage> createState() => _CategoryPageState();
 }
 
+sealed class _CategoryItem {
+  const _CategoryItem();
+}
+
+final class _CategoryGroupItem extends _CategoryItem {
+  const _CategoryGroupItem(this.category);
+
+  final ToolCategory category;
+}
+
+final class _CategoryToolItem extends _CategoryItem {
+  const _CategoryToolItem(this.tool);
+
+  final Pm3Tool tool;
+}
+
 class _CategoryPageState extends State<_CategoryPage> {
   String _query = '';
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.workspace,
+    builder: (context, _) => _buildPage(context),
+  );
+
+  Widget _buildPage(BuildContext context) {
     final query = _query.trim().toLowerCase();
-    final childGroups = widget.workspace.catalog.childrenOf(widget.category.id);
-    if (childGroups.isNotEmpty) {
-      final groups = childGroups
-          .where((group) {
-            return query.isEmpty ||
-                group.title.toLowerCase().contains(query) ||
-                group.summary.toLowerCase().contains(query);
-          })
-          .toList(growable: false);
-      return Scaffold(
-        backgroundColor: context.c.bg,
-        appBar: AppBar(title: Text(widget.category.title)),
-        body: Column(
-          children: [
-            _CategorySearch(
-              hint: 'Search ${widget.category.title}',
-              onChanged: (value) => setState(() => _query = value),
-            ),
-            Expanded(
-              child: groups.isEmpty
-                  ? const _NoSearchResults()
-                  : GridView.builder(
-                      key: PageStorageKey('groups-${widget.category.id}'),
-                      padding: const EdgeInsets.all(DrScale.space4),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: MediaQuery.sizeOf(context).width >= 720
-                            ? 3
-                            : 2,
-                        mainAxisSpacing: DrScale.space3,
-                        crossAxisSpacing: DrScale.space3,
-                        childAspectRatio: 1.05,
-                      ),
-                      itemCount: groups.length,
-                      itemBuilder: (context, index) {
-                        final group = groups[index];
-                        return _CategoryTile(
-                          category: group,
-                          count: widget.workspace.catalog.toolCountUnder(
-                            group.id,
-                          ),
-                          onTap: () => _openCategory(context, group),
-                        );
-                      },
-                    ),
-            ),
-          ],
-        ),
-      );
-    }
-    final tools = widget.workspace.catalog.toolsIn(widget.category.id).where((
-      tool,
-    ) {
-      return query.isEmpty ||
-          tool.name.toLowerCase().contains(query) ||
-          tool.blurb.toLowerCase().contains(query);
-    }).toList();
+    final groups = widget.workspace.catalog
+        .childrenOf(widget.category.id)
+        .where(
+          (group) =>
+              query.isEmpty ||
+              group.title.toLowerCase().contains(query) ||
+              group.summary.toLowerCase().contains(query),
+        );
+    final tools = widget.workspace.catalog
+        .toolsIn(widget.category.id)
+        .where(
+          (tool) =>
+              query.isEmpty ||
+              tool.name.toLowerCase().contains(query) ||
+              tool.blurb.toLowerCase().contains(query),
+        );
+    final matches = <_CategoryItem>[
+      ...groups.map(_CategoryGroupItem.new),
+      ...tools.map(_CategoryToolItem.new),
+    ];
+    bool isFavorite(_CategoryItem item) => switch (item) {
+      _CategoryGroupItem(:final category) =>
+        widget.workspace.isCategoryFavorite(category.id),
+      _CategoryToolItem(:final tool) => widget.workspace.isFavorite(tool.id),
+    };
+    final items = <_CategoryItem>[
+      ...matches.where(isFavorite),
+      ...matches.where((item) => !isFavorite(item)),
+    ];
     return Scaffold(
       backgroundColor: context.c.bg,
-      appBar: AppBar(title: Text(widget.category.title)),
+      appBar: AppBar(
+        title: Text(widget.category.title),
+        actions: [
+          IconButton(
+            tooltip: widget.workspace.isCategoryFavorite(widget.category.id)
+                ? 'Remove category favorite'
+                : 'Add category favorite',
+            onPressed: () => unawaited(
+              widget.workspace.toggleCategoryFavorite(widget.category.id),
+            ),
+            icon: Icon(
+              widget.workspace.isCategoryFavorite(widget.category.id)
+                  ? Icons.star
+                  : Icons.star_border,
+            ),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           _CategorySearch(
@@ -300,26 +348,45 @@ class _CategoryPageState extends State<_CategoryPage> {
             onChanged: (value) => setState(() => _query = value),
           ),
           Expanded(
-            child: tools.isEmpty
-                ? const _NoSearchResults()
-                : GridView.builder(
-                    key: PageStorageKey('category-${widget.category.id}'),
-                    padding: const EdgeInsets.all(DrScale.space4),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: MediaQuery.sizeOf(context).width >= 720
-                          ? 3
-                          : 2,
-                      mainAxisSpacing: DrScale.space3,
-                      crossAxisSpacing: DrScale.space3,
-                      childAspectRatio: 0.88,
-                    ),
-                    itemCount: tools.length,
-                    itemBuilder: (context, index) => _ToolTile(
-                      tool: tools[index],
-                      workspace: widget.workspace,
-                      onTap: () => _openTool(context, tools[index]),
-                    ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                if (items.isEmpty) return const _NoSearchResults();
+                final gridColumns = constraints.maxWidth >= 720
+                    ? 3
+                    : constraints.maxWidth >= 360
+                    ? 2
+                    : 1;
+                return GridView.builder(
+                  key: PageStorageKey('category-${widget.category.id}'),
+                  padding: const EdgeInsets.all(DrScale.space4),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: gridColumns,
+                    mainAxisSpacing: DrScale.space3,
+                    crossAxisSpacing: DrScale.space3,
+                    childAspectRatio: gridColumns == 1 ? 1.25 : 0.88,
                   ),
+                  itemCount: items.length,
+                  itemBuilder: (context, index) {
+                    final item = items[index];
+                    return switch (item) {
+                      _CategoryGroupItem(:final category) => _CategoryTile(
+                        category: category,
+                        count: widget.workspace.catalog.toolCountUnder(
+                          category.id,
+                        ),
+                        workspace: widget.workspace,
+                        onTap: () => _openCategory(context, category),
+                      ),
+                      _CategoryToolItem(:final tool) => _ToolTile(
+                        tool: tool,
+                        workspace: widget.workspace,
+                        onTap: () => _openTool(context, tool),
+                      ),
+                    };
+                  },
+                );
+              },
+            ),
           ),
         ],
       ),

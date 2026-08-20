@@ -58,12 +58,6 @@ const generatedToolCategories = <ToolCategory>[
     parentId: "hf",
   ),
   ToolCategory(
-    id: "hf-general",
-    title: "General",
-    summary: "General tools.",
-    parentId: "hf",
-  ),
-  ToolCategory(
     id: "hf-gst",
     title: "Gst",
     summary: "Gst tools.",
@@ -288,12 +282,6 @@ const generatedToolCategories = <ToolCategory>[
     id: "lf-gallagher",
     title: "Gallagher",
     summary: "Gallagher tools.",
-    parentId: "lf",
-  ),
-  ToolCategory(
-    id: "lf-general",
-    title: "General",
-    summary: "General tools.",
     parentId: "lf",
   ),
   ToolCategory(
@@ -25908,7 +25896,7 @@ const generatedTools = <Pm3Tool>[
   ),
   Pm3Tool(
     id: "hf-plot",
-    groupId: "hf-general",
+    groupId: "hf",
     name: "HF Plot",
     blurb: "Plots HF signal after RF signal path and A/D conversion",
     command: "hf plot",
@@ -26295,7 +26283,7 @@ const generatedTools = <Pm3Tool>[
   ),
   Pm3Tool(
     id: "hf-search",
-    groupId: "hf-general",
+    groupId: "hf",
     name: "HF Search",
     blurb:
         "Will try to find a HF read out of the unknown tag. Continues to search for all different HF protocols",
@@ -26915,7 +26903,7 @@ const generatedTools = <Pm3Tool>[
   ),
   Pm3Tool(
     id: "hf-sniff",
-    groupId: "hf-general",
+    groupId: "hf",
     name: "HF Sniff",
     blurb:
         "The high frequency sniffer will assign all available memory on device for sniffed data. Use `data samples` to download from device and `data plot` to visualize it. Press button to quit the sniffing",
@@ -27659,7 +27647,7 @@ const generatedTools = <Pm3Tool>[
   ),
   Pm3Tool(
     id: "hf-tune",
-    groupId: "hf-general",
+    groupId: "hf",
     name: "HF Tune",
     blurb:
         "Continuously measure HF antenna tuning. Press pm3 button or <Enter> to interrupt",
@@ -28576,7 +28564,7 @@ const generatedTools = <Pm3Tool>[
   ),
   Pm3Tool(
     id: "lf-cmdread",
-    groupId: "lf-general",
+    groupId: "lf",
     name: "LF Cmdread",
     blurb:
         "Modulate LF reader field to send command before read. All periods in microseconds. - use `lf config` to set parameters",
@@ -33724,7 +33712,7 @@ const generatedTools = <Pm3Tool>[
   ),
   Pm3Tool(
     id: "lf-read",
-    groupId: "lf-general",
+    groupId: "lf",
     name: "LF Read",
     blurb:
         "Sniff low frequency signal. - use `lf config` to set parameters. - use `data plot` to look at it. If the number of samples is more than the device memory limit (40000 now), it will try to use the real-time sampling mode",
@@ -33816,7 +33804,7 @@ const generatedTools = <Pm3Tool>[
   ),
   Pm3Tool(
     id: "lf-search",
-    groupId: "lf-general",
+    groupId: "lf",
     name: "LF Search",
     blurb:
         "Read and search for valid known tag. For offline mode, you can `data load` first then search",
@@ -33940,7 +33928,7 @@ const generatedTools = <Pm3Tool>[
   ),
   Pm3Tool(
     id: "lf-sim",
-    groupId: "lf-general",
+    groupId: "lf",
     name: "LF Sim",
     blurb:
         "Simulate low frequency tag from graphbuffer Use `lf config` to set parameters",
@@ -34208,7 +34196,7 @@ const generatedTools = <Pm3Tool>[
   ),
   Pm3Tool(
     id: "lf-sniff",
-    groupId: "lf-general",
+    groupId: "lf",
     name: "LF Sniff",
     blurb:
         "Sniff low frequency signal. You need to configure the LF part on the Proxmark3 device manually. Usually a trigger and skip samples is a good thing to set before doing a low frequency sniff. - use `lf config` to set parameters. - use `data plot` to look at sniff signal. - use `lf search -1` to see if signal can be automatic decoded. If the number of samples is more than the device memory limit (40000 now), it will try to use the real-time sampling mode",
@@ -35882,7 +35870,7 @@ const generatedTools = <Pm3Tool>[
   ),
   Pm3Tool(
     id: "lf-tune",
-    groupId: "lf-general",
+    groupId: "lf",
     name: "LF Tune",
     blurb:
         "Continuously measure LF antenna tuning. Press button or <Enter> to interrupt",

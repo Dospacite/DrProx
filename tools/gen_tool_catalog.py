@@ -75,7 +75,7 @@ def group_for(command):
     if domain == "hf":
         namespace = tokens[1] if len(tokens) > 1 else "general"
         if namespace in hf_general_commands:
-            namespace = "general"
+            return "hf"
         if namespace in mifare_namespaces:
             add_group("hf-mifare", "hf", "MIFARE", "MIFARE card families.")
             group_id = f"hf-{namespace}"
@@ -90,7 +90,7 @@ def group_for(command):
     if domain == "lf":
         namespace = tokens[1] if len(tokens) > 1 else "general"
         if namespace in lf_general_commands:
-            namespace = "general"
+            return "lf"
         if namespace == "em" and len(tokens) > 2:
             family = tokens[2]
             add_group("lf-em", "lf", "EM", "EM tag families.")

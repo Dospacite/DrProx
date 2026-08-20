@@ -42,16 +42,45 @@ class ToolWorkspace extends ChangeNotifier {
     return workspace;
   }
 
-  Set<String> get favorites => Set.unmodifiable(_favorites);
-  bool isFavorite(String toolId) => _favorites.contains(toolId);
+  static const _toolFavoritePrefix = 'tool:';
+  static const _categoryFavoritePrefix = 'category:';
+
+  Set<String> get favorites => Set.unmodifiable(
+    _favorites
+        .where((id) => id.startsWith(_toolFavoritePrefix))
+        .map((id) => id.substring(_toolFavoritePrefix.length)),
+  );
+  bool isFavorite(String toolId) =>
+      _favorites.contains('$_toolFavoritePrefix$toolId');
+  bool isCategoryFavorite(String categoryId) =>
+      _favorites.contains('$_categoryFavoritePrefix$categoryId');
   List<ToolArtifact> get artifacts => List.unmodifiable(_artifacts);
-  List<Pm3Tool> get favoriteTools =>
-      _favorites.map(catalog.byId).toList(growable: false);
+  List<Pm3Tool> get favoriteTools => catalog.tools
+      .where((tool) => isFavorite(tool.id))
+      .toList(growable: false);
+
+  List<Pm3Tool> sortedTools(Iterable<Pm3Tool> tools) => [
+    ...tools.where((tool) => isFavorite(tool.id)),
+    ...tools.where((tool) => !isFavorite(tool.id)),
+  ];
+
+  List<ToolCategory> sortedCategories(Iterable<ToolCategory> categories) => [
+    ...categories.where((category) => isCategoryFavorite(category.id)),
+    ...categories.where((category) => !isCategoryFavorite(category.id)),
+  ];
 
   ToolRun? latestRunFor(String toolId) => _latestRunsByTool[toolId];
 
   Future<void> toggleFavorite(String toolId) async {
-    if (!_favorites.remove(toolId)) _favorites.add(toolId);
+    await _toggleFavorite('$_toolFavoritePrefix$toolId');
+  }
+
+  Future<void> toggleCategoryFavorite(String categoryId) async {
+    await _toggleFavorite('$_categoryFavoritePrefix$categoryId');
+  }
+
+  Future<void> _toggleFavorite(String id) async {
+    if (!_favorites.remove(id)) _favorites.add(id);
     _notify();
     await _saveFavorites();
   }
@@ -164,7 +193,25 @@ class ToolWorkspace extends ChangeNotifier {
     try {
       if (!await _favoritesFile.exists()) return;
       final value = jsonDecode(await _favoritesFile.readAsString());
-      if (value is List) _favorites.addAll(value.whereType<String>());
+      if (value is! List) return;
+      var migrated = false;
+      for (final id in value.whereType<String>()) {
+        if (id.startsWith(_toolFavoritePrefix)) {
+          if (catalog.hasTool(id.substring(_toolFavoritePrefix.length))) {
+            _favorites.add(id);
+          }
+        } else if (id.startsWith(_categoryFavoritePrefix)) {
+          if (catalog.hasCategory(
+            id.substring(_categoryFavoritePrefix.length),
+          )) {
+            _favorites.add(id);
+          }
+        } else if (catalog.hasTool(id)) {
+          _favorites.add('$_toolFavoritePrefix$id');
+          migrated = true;
+        }
+      }
+      if (migrated) await _saveFavorites();
     } on FormatException {
       _favorites.clear();
     }

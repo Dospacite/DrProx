@@ -126,6 +126,12 @@ void main() {
       );
       expect(
         generatedTools
+            .singleWhere((tool) => tool.command == 'hf search')
+            .groupId,
+        'hf',
+      );
+      expect(
+        generatedTools
             .firstWhere((tool) => tool.command.startsWith('hf mfdes '))
             .groupId,
         'hf-mfdes',
@@ -163,4 +169,32 @@ void main() {
       }
     },
   );
+
+  test('categories can contain both tools and child categories', () {
+    final catalog = ToolCatalog(
+      categories: const [
+        ToolCategory(id: 'parent', title: 'Parent', summary: ''),
+        ToolCategory(
+          id: 'child',
+          title: 'Child',
+          summary: '',
+          parentId: 'parent',
+        ),
+      ],
+      tools: const [
+        Pm3Tool(
+          id: 'leaf-command',
+          groupId: 'parent',
+          name: 'Leaf command',
+          blurb: '',
+          command: 'parent leaf',
+          parser: ToolParserKind.structured,
+        ),
+      ],
+    );
+
+    expect(catalog.childrenOf('parent').single.id, 'child');
+    expect(catalog.toolsIn('parent').single.id, 'leaf-command');
+    expect(catalog.toolCountUnder('parent'), 1);
+  });
 }

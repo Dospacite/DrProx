@@ -142,11 +142,6 @@ class ToolCatalog {
           'Missing tool group ${tool.groupId} for ${tool.id}.',
         );
       }
-      if ((_childrenByParent[tool.groupId] ?? const []).isNotEmpty) {
-        throw ArgumentError(
-          'Tool ${tool.id} targets non-leaf group ${tool.groupId}.',
-        );
-      }
       grouped.putIfAbsent(tool.groupId, () => []).add(tool);
     }
     _toolsByGroup = {
@@ -167,6 +162,10 @@ class ToolCatalog {
   late final Map<String, int> _countsByGroup;
 
   Pm3Tool byId(String id) => _byId[id]!;
+
+  bool hasTool(String id) => _byId.containsKey(id);
+
+  bool hasCategory(String id) => _categoriesById.containsKey(id);
 
   List<ToolCategory> get rootCategories => _childrenByParent[null] ?? const [];
 

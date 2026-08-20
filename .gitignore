@@ -1,0 +1,13 @@
+# Local design and verification records may contain device-specific details.
+/.audit/
+
+# Native and packaged build outputs.
+/native/build/
+/native/out/
+/app/android/app/src/main/jniLibs/
+/app/assets/pm3/
+
+# Local tooling.
+.DS_Store
+*.log
+*.swp

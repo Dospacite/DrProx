@@ -1,0 +1,40 @@
+name: drprox
+description: A Proxmark3 control surface for Android.
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Terminal emulation for both the proxmark3 client and the system shell.
+  xterm: ^4.0.0
+  flutter_pty: ^0.4.2
+  archive: ^4.1.0
+  crypto: ^3.0.7
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/pm3/
+
+  fonts:
+    # Open substitutes for the design system's three proprietary voices; see
+    # lib/design/theme.dart for why each was chosen.
+    - family: Archivo
+      fonts:
+        - asset: assets/fonts/Archivo-Variable.ttf
+    - family: EBGaramond
+      fonts:
+        - asset: assets/fonts/EBGaramond-Variable.ttf
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Variable.ttf

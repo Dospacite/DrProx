@@ -1,0 +1,3 @@
+[submodule "native/src/proxmark3"]
+	path = native/src/proxmark3
+	url = https://github.com/RfidResearchGroup/proxmark3.git

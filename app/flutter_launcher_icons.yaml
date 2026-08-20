@@ -1,0 +1,8 @@
+flutter_launcher_icons:
+  android: true
+  image_path: assets/icon/drprox-play-store.png
+  min_sdk_android: 24
+  adaptive_icon_background: "#F2F1ED"
+  adaptive_icon_foreground: assets/icon/drprox-icon-foreground.png
+  adaptive_icon_foreground_inset: 0
+  adaptive_icon_monochrome: assets/icon/drprox-icon-monochrome.png
